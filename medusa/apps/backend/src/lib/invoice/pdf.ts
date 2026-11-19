@@ -196,11 +196,14 @@ export function renderInvoicePdf(inv: InvoiceSnapshot): Promise<Buffer> {
       .join(" ")
     totalRow(inv.labels.shipping, c.acs_point ? `${shippingText}\n(${c.acs_point})` : shippingText)
     rule(MID, RIGHT, y, 1.6, INK)
-    const vat = inv.show_vat
-      ? inv.labels.vat_note
-          .replace("{vat}", euro(includedVat(inv.totals.total, inv.vat_rate)))
-          .replace("{rate}", String(inv.vat_rate))
-      : ""
+    // One note per VAT rate («περιλαμβάνει €1,23 VAT 5%»); invoices issued before
+    // per-product VAT carry no parts and print the store rate on the total.
+    const note = (vat: number, rate: number) =>
+      inv.labels.vat_note.replace("{vat}", euro(vat)).replace("{rate}", String(rate))
+    const parts = inv.vat_parts?.length
+      ? inv.vat_parts
+      : [{ rate: inv.vat_rate, vat: includedVat(inv.totals.total, inv.vat_rate) }]
+    const vat = inv.show_vat ? parts.map((p) => note(p.vat, p.rate)).join("\n") : ""
     totalRow(inv.labels.total, euro(inv.totals.total), { strong: true, note: vat || undefined })
     rule(MID, RIGHT, y, 1.6, INK)
 

@@ -313,7 +313,7 @@ const SettingsForm = () => {
           <Toggle label="Κατάστημα ACS παραλαβής" checked={config.show_acs_point} onChange={(v) => set("show_acs_point", v)} />
           <Toggle label="ΦΠΑ που περιλαμβάνεται στο σύνολο" checked={config.show_vat} onChange={(v) => set("show_vat", v)} />
         </div>
-        <Field label="Συντελεστής ΦΠΑ (%)" hint="Οι τιμές του καταστήματος περιλαμβάνουν ΦΠΑ· υπολογίζεται από το σύνολο.">
+        <Field label="Βασικός συντελεστής ΦΠΑ (%)" hint="Για τα προϊόντα χωρίς δικό τους συντελεστή (ορίζεται στη σελίδα κάθε προϊόντος, κάρτα «ΦΠΑ»). Οι τιμές περιλαμβάνουν ΦΠΑ.">
           <Input type="number" min={0} step="0.01" value={config.vat_rate} onChange={(e) => set("vat_rate", Number(e.target.value))} />
         </Field>
         <Field label="Υπογραφές" hint="Μία γραμμή υπογραφής ανά σειρά. Κενό για καμία.">

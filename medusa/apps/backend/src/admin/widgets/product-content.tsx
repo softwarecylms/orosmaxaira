@@ -121,8 +121,14 @@ const ProductContentWidget = ({ data }: DetailWidgetProps<AdminProduct>) => {
         return rows.length ? JSON.stringify({ unit: v.nutrition.unit ?? "", rows }) : ""
       }
 
+      // Merge into the product's CURRENT metadata, not the copy this page loaded:
+      // another card (e.g. «ΦΠΑ») may have saved its own key since.
+      const { product: fresh } = await sdk.client.fetch<{ product: AdminProduct }>(
+        `/admin/products/${data.id}?fields=metadata`,
+        { method: "GET" },
+      )
       const metadata: Record<string, unknown> = {
-        ...(data.metadata ?? {}),
+        ...(fresh.metadata ?? data.metadata ?? {}),
         sections_json: serialise("sections", "el"),
         sections_en_json: serialise("sections", "en"),
         nutrition_json: serialise("nutrition", "el"),

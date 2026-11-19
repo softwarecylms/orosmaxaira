@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { instants, localDateHour, type DateRange } from "./dates"
+import { loadVatRates, splitVat, type VatPart } from "../vat"
 
 /**
  * The raw material of every report: each order in a range, reduced to the few
@@ -92,6 +93,8 @@ export type OrderFact = {
   /** VAT on the products and on shipping. */
   order_tax: number
   shipping_tax: number
+  /** The VAT above, by rate (per-product rates, lib/vat.ts). */
+  vat: VatPart[]
   /** net + shipping — what the customer paid and kept paid. */
   total: number
   items: number
@@ -125,10 +128,11 @@ function customerName(order: any) {
 
 /**
  * One order as report facts. The shop's prices include VAT and its orders carry
- * no tax lines, so VAT is worked out from the invoice rate, the same way the
- * invoice prints it. Should Medusa ever add tax lines, those are used instead.
+ * no tax lines, so VAT is worked out the way the invoice prints it: each line at
+ * its product's own rate (or the store rate), shipping in proportion to the
+ * goods (lib/vat.ts). Should Medusa ever add tax lines, those are used instead.
  */
-function toFact(order: any, vatRate: number): Omit<OrderFact, "new_customer"> {
+function toFact(order: any, vatRate: number, rates: Record<string, number>): Omit<OrderFact, "new_customer"> {
   const { date, hour } = localDateHour(new Date(order.created_at))
   const gross = num(order.item_subtotal)
   const coupons = num(order.item_discount_total)
@@ -143,9 +147,23 @@ function toFact(order: any, vatRate: number): Omit<OrderFact, "new_customer"> {
   const items = (order.items ?? []) as any[]
   const shippingMethods = (order.shipping_methods ?? []) as any[]
   const taxLines = num(order.tax_total) > 0
-  const included = vatRate > 0 ? vatRate / (100 + vatRate) : 0
-  const order_tax = taxLines ? items.reduce((s, i) => s + num(i.tax_total), 0) : net * included
-  const shipping_tax = taxLines ? shippingMethods.reduce((s, m) => s + num(m.tax_total), 0) : shipping * included
+  // Refunds take the goods down in proportion, as `net` above does.
+  const kept = gross - coupons > 0 ? net / (gross - coupons) : 0
+  const vat: VatPart[] = taxLines
+    ? [{
+        rate: vatRate,
+        goods: net,
+        shipping,
+        goods_vat: items.reduce((s, i) => s + num(i.tax_total), 0),
+        shipping_vat: shippingMethods.reduce((s, m) => s + num(m.tax_total), 0),
+      }]
+    : splitVat(
+        items.map((i) => ({ amount: num(i.total) * kept, rate: rates[str(i.product_id)] ?? vatRate })),
+        shipping,
+        vatRate,
+      )
+  const order_tax = vat.reduce((s, p) => s + p.goods_vat, 0)
+  const shipping_tax = vat.reduce((s, p) => s + p.shipping_vat, 0)
 
   const discounts = new Map<string, FactDiscount>()
   const addDiscount = (a: any) => {
@@ -188,6 +206,7 @@ function toFact(order: any, vatRate: number): Omit<OrderFact, "new_customer"> {
     shipping,
     order_tax,
     shipping_tax,
+    vat,
     total: net + shipping,
     items: lines.reduce((s, l) => s + l.quantity, 0),
     lines,
@@ -224,7 +243,8 @@ export async function loadOrderFacts(
     created_at: { $gte: start, $lt: end },
     ...statusFilter(opts.excludedStatuses),
   })
-  const facts = orders.map((o) => toFact(o, opts.vatRate))
+  const rates = await loadVatRates(container, orders.flatMap((o) => (o.items ?? []).map((i: any) => i.product_id)))
+  const facts = orders.map((o) => toFact(o, opts.vatRate, rates))
 
   // New vs returning: an email seen on an earlier order is a returning customer.
   const emails = [...new Set(facts.map((f) => f.email).filter(Boolean))]

@@ -27,7 +27,8 @@ const COLUMNS: Column<TaxRow>[] = [
 
 /**
  * The shop's prices include VAT and its orders carry no tax lines, so the VAT
- * here is worked out from the invoice rate — the same figure each invoice prints.
+ * here is worked out per product rate (lib/vat.ts) — the same figures each
+ * invoice prints. One row per rate.
  */
 const TaxesPage = () => {
   const page = useReportPage<TaxRow>("taxes")
@@ -38,9 +39,11 @@ const TaxesPage = () => {
     <div className="flex flex-col gap-y-3">
       <ReportHeader page={page} title="Φόροι" description="Ο ΦΠΑ που περιλαμβάνεται στις πωλήσεις και στα μεταφορικά." />
       <InlineTip label="Πώς υπολογίζεται">
-        Οι τιμές του καταστήματος περιλαμβάνουν ΦΠΑ, οπότε ο φόρος βγαίνει από το ποσό κάθε παραγγελίας με τον
-        συντελεστή των τιμολογίων{data ? ` (${number(data.vat_rate)}%)` : ""}, όπως τυπώνεται και στο τιμολόγιο. Ο
-        συντελεστής αλλάζει στα{" "}
+        Οι τιμές του καταστήματος περιλαμβάνουν ΦΠΑ, οπότε ο φόρος βγαίνει από κάθε προϊόν της παραγγελίας με τον
+        δικό του συντελεστή — όπως τυπώνεται και στο τιμολόγιο. Τα μεταφορικά μοιράζονται αναλογικά στους
+        συντελεστές των προϊόντων. Ο συντελεστής ενός προϊόντος ορίζεται στη σελίδα του (Products → προϊόν → «ΦΠΑ»)·
+        όσα δεν έχουν δικό τους ακολουθούν τον βασικό συντελεστή
+        {data ? ` (${number(data.vat_rate)}%)` : ""} από τα{" "}
         <Link to="/invoices" className="text-ui-fg-interactive hover:underline">
           Τιμολόγια → Ρυθμίσεις
         </Link>

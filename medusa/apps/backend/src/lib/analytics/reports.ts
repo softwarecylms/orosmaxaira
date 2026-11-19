@@ -253,19 +253,20 @@ async function couponRows(container: MedusaContainer, facts: OrderFact[]) {
   })
 }
 
-function taxRows(facts: OrderFact[], vatRate: number, t: Totals) {
-  if (!facts.length) return []
-  return [
-    {
-      id: "vat",
-      name: "ΦΠΑ",
-      rate: vatRate,
-      taxes: t.taxes,
-      order_tax: t.order_tax,
-      shipping_tax: t.shipping_tax,
-      orders: facts.filter((f) => f.order_tax + f.shipping_tax > 0).length,
-    },
-  ]
+/** One row per VAT rate (products carry their own rates — lib/vat.ts). */
+function taxRows(facts: OrderFact[], _vatRate: number, _t: Totals) {
+  const rows = new Map<number, { id: string; name: string; rate: number; taxes: number; order_tax: number; shipping_tax: number; orders: number }>()
+  for (const f of facts) {
+    for (const p of f.vat ?? []) {
+      const r = rows.get(p.rate) ?? { id: `vat-${p.rate}`, name: `ΦΠΑ ${p.rate}%`, rate: p.rate, taxes: 0, order_tax: 0, shipping_tax: 0, orders: 0 }
+      r.order_tax += p.goods_vat
+      r.shipping_tax += p.shipping_vat
+      r.taxes = r.order_tax + r.shipping_tax
+      if (p.goods_vat + p.shipping_vat > 0) r.orders += 1
+      rows.set(p.rate, r)
+    }
+  }
+  return [...rows.values()].sort((a, b) => a.rate - b.rate)
 }
 
 function orderRows(facts: OrderFact[]) {
