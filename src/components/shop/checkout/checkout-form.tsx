@@ -43,7 +43,8 @@ import {
   FREE_SHIPPING_THRESHOLD,
   earnsFreeShipping,
 } from '@/lib/shipping'
-import { checkCoupon, couponDiscount } from '@/lib/coupons'
+import { COUPONS, totalCents } from '@/lib/coupons'
+import { quoteCoupon } from '@/lib/medusa/coupon-quote'
 import { cartHasSaleItems } from '@/lib/medusa/coupon-check'
 import { currentCartPrices } from '@/lib/medusa/cart-prices'
 
@@ -286,8 +287,12 @@ function CheckoutFormInner() {
   const [phase, setPhase] = useState<'idle' | 'paying' | 'finalising'>('idle')
   const [orderError, setOrderError] = useState('')
   const [couponInput, setCouponInput] = useState('')
-  const [coupon, setCoupon] = useState<string | null>(null)
+  // A code is a quote from Medusa for one exact cart (see lib/medusa/coupon-quote.ts):
+  // `lines` is what it was priced on. Any change to the lines re-asks Medusa.
+  const [quote, setQuote] = useState<{ code: string; discount: number; lines: string } | null>(null)
+  const [quoting, setQuoting] = useState(false)
   const [couponError, setCouponError] = useState('')
+  const coupon = quote?.code ?? null
 
   // A prepared Medusa cart + its Stripe client secret, kept across retries so a
   // declined card is re-confirmed against the SAME PaymentIntent instead of
@@ -321,14 +326,17 @@ function CheckoutFormInner() {
   const refrigeratedBlocked =
     hasRefrigerated && (inGreece || REFRIGERATED_BLOCKED_DISTRICTS.includes(deliveryCity))
 
-  // Recomputed from the live subtotal, so editing the cart down past the code's
-  // minimum drops the discount instead of leaving a stale one on the total.
-  const discount = couponDiscount(coupon, subtotal)
+  // The lines a quote is for: variant, quantity and price — a re-priced line
+  // changes what a percentage code takes off.
+  const lineKey = items.map((i) => `${i.variantId}:${i.quantity}:${i.unitPrice}`).sort().join(',')
+  const quoteStale = !!quote && quote.lines !== lineKey
+  // Medusa's exact discount, in cents (may hold a fraction of a cent).
+  const discountExact = quote && !quoteStale ? quote.discount * 100 : 0
 
   // Free shipping is earned on what the customer actually pays for the goods —
   // the subtotal AFTER any discount code, excluding shipping itself. A €72 cart
   // with a €5 coupon settles at €67 and so still pays shipping.
-  const eligibleTotal = subtotal - discount
+  const eligibleTotal = subtotal - discountExact
   // Free shipping applies to any Cyprus delivery over the threshold.
   const cyprusFree = !inGreece && earnsFreeShipping(eligibleTotal)
 
@@ -351,32 +359,61 @@ function CheckoutFormInner() {
 
   const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - eligibleTotal)
   const shippingProgress = Math.min(100, Math.round((eligibleTotal / FREE_SHIPPING_THRESHOLD) * 100))
-  const total = subtotal + shipping - discount
+  // Rounded once, half-up, as Stripe rounds — see totalCents().
+  const total = totalCents(subtotal, shipping, discountExact / 100)
+  // What the summary shows as the discount, so its rows add up to the total.
+  const discount = subtotal + shipping - total
+
+  /** Ask Medusa what `code` takes off the cart as it is now; null when it doesn't apply. */
+  async function priceCode(code: string): Promise<string | null> {
+    const policy = COUPONS[code.toUpperCase()]
+    if (policy?.noSaleItems && (await cartHasSaleItems(items))) return t.couponSaleItemsError
+    const lines = lineKey
+    const q = await quoteCoupon(code, items, c.email)
+    if (q.ok) {
+      setQuote({ code: q.code, discount: q.discount, lines })
+      return null
+    }
+    setQuote(null)
+    if (q.reason === 'used') return t.couponUsedError
+    if (policy?.minSubtotal && subtotal < policy.minSubtotal) return t.couponMinimum(formatCents(policy.minSubtotal))
+    return t.couponError
+  }
 
   async function applyCoupon() {
-    const code = couponInput.trim().toUpperCase()
-    if (!code) return
-    const check = checkCoupon(code, subtotal)
-    if (check.ok && check.coupon.noSaleItems && (await cartHasSaleItems(items))) {
-      setCoupon(null)
-      setCouponError(t.couponSaleItemsError)
-    } else if (check.ok) {
-      setCoupon(code)
-      setCouponError('')
-    } else {
-      setCoupon(null)
-      setCouponError(
-        check.reason === 'below-minimum'
-          ? t.couponMinimum(formatCents(check.minSubtotal!))
-          : t.couponError,
-      )
+    const code = couponInput.trim()
+    if (!code || quoting) return
+    setQuoting(true)
+    try {
+      const error = await priceCode(code)
+      if (error) setQuote(null)
+      setCouponError(error ?? '')
+    } finally {
+      setQuoting(false)
     }
   }
   function removeCoupon() {
-    setCoupon(null)
+    setQuote(null)
     setCouponInput('')
     setCouponError('')
   }
+
+  // The cart changed under an applied code (quantity, a line removed, a price
+  // updated): ask Medusa again, and drop the code if it no longer applies.
+  useEffect(() => {
+    if (!quoteStale || quoting || !quote) return
+    const code = quote.code
+    setQuoting(true)
+    priceCode(code)
+      .then((error) => {
+        if (error) {
+          setQuote(null)
+          setCouponError(t.couponDropped(code, error))
+        }
+      })
+      .finally(() => setQuoting(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteStale, quoting, quote])
 
   const set = (k: keyof Contact) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setC((prev) => ({ ...prev, [k]: e.target.value }))
@@ -1067,7 +1104,7 @@ function CheckoutFormInner() {
 
         <button
           type="submit"
-          disabled={submitting || refrigeratedBlocked || (stripeConfigured && !stripe)}
+          disabled={submitting || quoting || quoteStale || refrigeratedBlocked || (stripeConfigured && !stripe)}
           className="flex w-full items-center justify-center rounded-[4px] bg-accent p-[15px] text-[17px] text-white transition-colors hover:bg-foreground disabled:cursor-not-allowed disabled:opacity-75"
         >
           {phase === 'paying'

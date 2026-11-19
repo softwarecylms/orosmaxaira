@@ -100,6 +100,8 @@ export type CheckoutUi = {
   // errors / notices (dynamic)
   variantError: string
   couponError: string
+  /** A code applied earlier no longer applies to the changed cart. */
+  couponDropped: (code: string, reason: string) => string
   // order failures, keyed by OrderErrorCode (src/lib/medusa/order-errors.ts)
   noRegionError: string
   emptyCartError: string
@@ -211,7 +213,8 @@ const EL: CheckoutUi = {
   continueShopping: 'Συνεχίστε τις αγορές',
   variantError:
     'Κάποια προϊόντα στο καλάθι σας χρειάζονται ανανέωση — αφαιρέστε τα και προσθέστε τα ξανά.',
-  couponError: 'Μη έγκυρος κωδικός κουπονιού.',
+  couponError: 'Ο κωδικός δεν είναι έγκυρος ή δεν ισχύει για τα προϊόντα του καλαθιού σας.',
+  couponDropped: (code, reason) => `Ο κωδικός ${code} αφαιρέθηκε: ${reason}`,
   noRegionError: 'Δεν βρέθηκε διαθέσιμη περιοχή αποστολής.',
   emptyCartError: 'Το καλάθι σας είναι άδειο ή μη έγκυρο.',
   freeShippingLostError:
@@ -343,7 +346,8 @@ const EN: CheckoutUi = {
   continueShopping: 'Continue shopping',
   variantError:
     'Some products in your cart need refreshing — remove them and add them again.',
-  couponError: 'Invalid coupon code.',
+  couponError: 'This code is not valid or does not apply to the products in your cart.',
+  couponDropped: (code, reason) => `The code ${code} was removed: ${reason}`,
   noRegionError: 'No shipping region is available.',
   emptyCartError: 'Your cart is empty or invalid.',
   freeShippingLostError:
