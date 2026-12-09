@@ -2,20 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { INVOICES_MODULE } from "../../modules/invoices"
 import type InvoicesModuleService from "../../modules/invoices/service"
 import { loadCatalog, loadOrderFacts, loadPromotions, type Catalog, type FactLine, type OrderFact } from "./data"
-import {
-  bucketKey,
-  bucketsFor,
-  compareRange,
-  intervalsFor,
-  INTERVALS,
-  PRESETS,
-  resolvePeriod,
-  type CompareMode,
-  type DateRange,
-  type Interval,
-  type Period,
-  type Preset,
-} from "./dates"
+import { buildBookingsReport } from "./bookings"
+import { bucketKey, bucketsFor, reportFrame } from "./dates"
 import type { AnalyticsSettings } from "./settings"
 
 /**
@@ -34,7 +22,17 @@ import type { AnalyticsSettings } from "./settings"
  *  - average order value = net sales / orders
  */
 
-export const REPORTS = ["overview", "products", "revenue", "orders", "variations", "categories", "coupons", "taxes"] as const
+export const REPORTS = [
+  "overview",
+  "products",
+  "revenue",
+  "orders",
+  "variations",
+  "categories",
+  "coupons",
+  "taxes",
+  "bookings",
+] as const
 export type Report = (typeof REPORTS)[number]
 export const isReport = (v: unknown): v is Report => REPORTS.includes(v as Report)
 
@@ -47,6 +45,9 @@ export type ReportQuery = {
   before?: unknown
   interval?: unknown
   product_id?: unknown
+  /** «Κρατήσεις» only: one activity/workshop id, and whether dates mean booked or visit day. */
+  programme?: unknown
+  basis?: unknown
 }
 
 const money = (n: number) => Math.round(n * 100) / 100
@@ -331,15 +332,8 @@ export async function buildReport(
   q: ReportQuery,
   settings: AnalyticsSettings
 ) {
-  const period: Period =
-    q.period === "custom" || PRESETS.includes(q.period as Preset) ? (q.period as Period) : settings.default_period
-  const compare: CompareMode =
-    q.compare === "previous_period" || q.compare === "previous_year" ? q.compare : settings.default_compare
-  const range: DateRange = resolvePeriod(period, q.after, q.before)
-  const previousRange = compareRange(period, range, compare)
-  const { allowed, fallback } = intervalsFor(range)
-  const interval: Interval =
-    INTERVALS.includes(q.interval as Interval) && allowed.includes(q.interval as Interval) ? (q.interval as Interval) : fallback
+  if (report === "bookings") return buildBookingsReport(container, q, settings)
+  const { period, compare, range, previousRange, interval, allowed } = reportFrame(q, settings)
 
   const invoices = container.resolve<InvoicesModuleService>(INVOICES_MODULE)
   const { config } = await invoices.getSettings()

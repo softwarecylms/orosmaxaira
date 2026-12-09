@@ -251,3 +251,27 @@ export function bucketsFor(range: DateRange, interval: Interval): Bucket[] {
 /** The bucket key an order placed on that local date/hour belongs to. */
 export const bucketKey = (date: string, hour: number, interval: Interval) =>
   interval === "hour" ? `${date}T${String(hour).padStart(2, "0")}` : bucketStart(date, interval)
+
+// ---------------------------------------------------------------------------
+// A report's frame
+// ---------------------------------------------------------------------------
+
+/**
+ * The period, comparison and interval a report request asks for; anything
+ * missing or unknown falls back to the «Αναλύσεις» settings.
+ */
+export function reportFrame(
+  q: { period?: unknown; compare?: unknown; after?: unknown; before?: unknown; interval?: unknown },
+  defaults: { default_period: Preset; default_compare: CompareMode }
+) {
+  const period: Period =
+    q.period === "custom" || PRESETS.includes(q.period as Preset) ? (q.period as Period) : defaults.default_period
+  const compare: CompareMode =
+    q.compare === "previous_period" || q.compare === "previous_year" ? q.compare : defaults.default_compare
+  const range = resolvePeriod(period, q.after, q.before)
+  const previousRange = compareRange(period, range, compare)
+  const { allowed, fallback } = intervalsFor(range)
+  const interval: Interval =
+    INTERVALS.includes(q.interval as Interval) && allowed.includes(q.interval as Interval) ? (q.interval as Interval) : fallback
+  return { period, compare, range, previousRange, interval, allowed }
+}

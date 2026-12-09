@@ -4,9 +4,10 @@ import { getAnalyticsSettings } from "../../../../../lib/analytics/settings"
 
 /**
  * GET /admin/analytics/reports/:report — one «Αναλύσεις» report (overview,
- * products, revenue, orders, variations, categories, coupons, taxes).
+ * products, revenue, orders, variations, categories, coupons, taxes, bookings).
  * Query: period (a preset or "custom" with after/before dates), compare
- * (previous_period | previous_year), interval, product_id. Anything missing
+ * (previous_period | previous_year), interval, product_id; for bookings
+ * also programme (activity/workshop id) and basis (booked | visit). Anything missing
  * falls back to the analytics settings.
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

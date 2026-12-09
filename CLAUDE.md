@@ -70,6 +70,7 @@ storefront for both — it renders CMS pages *and* talks to Medusa's Store API.
   API `src/api/admin/analytics/*`, logic `src/lib/analytics/*` (paths under `medusa/apps/backend`). Orders are
   read through Query — they are versioned, so summing `order_item` rows in SQL double-counts. VAT is derived
   from the invoice rate; settings live in `store.metadata.analytics`.
+  «Κρατήσεις» there reports activity/workshop bookings (bookings module, not orders): `src/lib/analytics/bookings.ts`.
 - Payment in dev uses Medusa's **system default provider** (`pp_system_default`) — no real charge.
   Add Stripe (or another provider) before going live.
 

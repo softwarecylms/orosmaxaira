@@ -19,6 +19,8 @@ export type Column<R> = {
   /** CSV value when it differs from `value` (e.g. a list joined). */
   csv?: (r: R) => string | number | null | undefined
   sortable?: boolean
+  /** In the CSV only, not on screen (e.g. an email shown under the name). */
+  csvOnly?: boolean
 }
 
 type Props<R> = {
@@ -96,6 +98,8 @@ export function DataTable<R>({
       return { key, desc: !!rows.length && typeof col?.value(rows[0]) === "number" }
     })
 
+  const screen = columns.filter((c) => !c.csvOnly)
+
   const download = () =>
     downloadCsv(
       filename,
@@ -139,7 +143,7 @@ export function DataTable<R>({
         <Table>
           <Table.Header>
             <Table.Row>
-              {columns.map((c) => {
+              {screen.map((c) => {
                 const sorted = sort.key === c.key
                 const sortable = c.sortable !== false
                 return (
@@ -171,7 +175,7 @@ export function DataTable<R>({
           <Table.Body>
             {pageRows.map((r) => (
               <Table.Row key={rowKey(r)}>
-                {columns.map((c) => (
+                {screen.map((c) => (
                   <Table.Cell
                     key={c.key}
                     className={clx(
@@ -186,7 +190,7 @@ export function DataTable<R>({
             ))}
             {!pageRows.length ? (
               <Table.Row>
-                <td colSpan={columns.length} className="text-ui-fg-subtle txt-compact-small px-6 py-8 text-center">
+                <td colSpan={screen.length} className="text-ui-fg-subtle txt-compact-small px-6 py-8 text-center">
                   {search ? "Κανένα αποτέλεσμα για αυτή την αναζήτηση." : empty}
                 </td>
               </Table.Row>

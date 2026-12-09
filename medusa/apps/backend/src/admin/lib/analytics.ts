@@ -48,6 +48,34 @@ export type ReportData<Row = any> = {
   rows_kind: string
   leaderboards?: Leaderboards
   products?: { id: string; title: string }[]
+  /** «Κρατήσεις» only. */
+  bookings?: BookingRow[]
+  basis?: "booked" | "visit"
+  programme?: string | null
+  programmes?: { id: string; title: string; kind: "activity" | "workshop" }[]
+}
+
+export type BookingRow = {
+  id: string
+  reference: string
+  created_at: string
+  booked_date: string
+  visit_date: string | null
+  visit_time: string | null
+  status: "confirmed" | "cancelled"
+  programme_id: string | null
+  kind: "activity" | "workshop" | null
+  programme: string
+  combo_label: string | null
+  customer: string
+  email: string
+  phone: string
+  adults: number
+  children: number
+  infants: number
+  people: number
+  amount: number
+  locale: string
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +163,26 @@ export const METRICS: Record<string, Metric> = {
   avg_items_per_order: { label: "Τεμάχια ανά παραγγελία", kind: "decimal", direction: "up" },
   discounted_orders: { label: "Παραγγελίες με έκπτωση", kind: "number", direction: "neutral" },
   discount_amount: { label: "Ποσό εκπτώσεων", kind: "money", direction: "neutral" },
+  // «Κρατήσεις» (activities and workshops)
+  bookings: { label: "Κρατήσεις", kind: "number", direction: "up", hint: "Πληρωμένες κρατήσεις, χωρίς τις ακυρωμένες." },
+  people: { label: "Άτομα", kind: "number", direction: "up", hint: "Ενήλικες, παιδιά και βρέφη στις κρατήσεις." },
+  adults: { label: "Ενήλικες", kind: "number", direction: "up" },
+  children: { label: "Παιδιά", kind: "number", direction: "up" },
+  infants: { label: "Βρέφη", kind: "number", direction: "up" },
+  booking_revenue: {
+    label: "Τζίρος",
+    kind: "money",
+    direction: "up",
+    hint: "Όσα πληρώθηκαν για τις κρατήσεις, με ΦΠΑ. Οι ακυρωμένες δεν μετράνε.",
+  },
+  avg_booking_value: { label: "Μέση αξία κράτησης", kind: "money", direction: "up", hint: "Τζίρος διά κρατήσεις." },
+  cancellations: {
+    label: "Ακυρώσεις",
+    kind: "number",
+    direction: "down",
+    hint: "Κρατήσεις που πληρώθηκαν και μετά ακυρώθηκαν από τη διαχείριση (η επιστροφή χρημάτων γίνεται στο Stripe).",
+  },
+  cancelled_amount: { label: "Ποσό ακυρώσεων", kind: "money", direction: "down" },
 }
 
 export const ORDER_STATUS: Record<string, { label: string; color: "grey" | "blue" | "orange" | "green" | "red" | "purple" }> = {
@@ -230,7 +278,7 @@ export const errorText = (e: unknown) => (e instanceof Error ? e.message : "Κά
 // ---------------------------------------------------------------------------
 
 const RANGE_KEYS = ["period", "compare", "after", "before"] as const
-const API_KEYS = [...RANGE_KEYS, "interval", "product_id"] as const
+const API_KEYS = [...RANGE_KEYS, "interval", "product_id", "programme", "basis"] as const
 const STORAGE_KEY = "oros-analytics-range"
 
 function storedRange(): Record<string, string> {
