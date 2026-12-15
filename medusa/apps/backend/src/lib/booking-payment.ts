@@ -14,6 +14,7 @@ import {
   type BookingEmailData,
 } from "./booking-email"
 import { bookingDetails } from "./booking-details"
+import { bookingRecipients } from "./notification-recipients"
 
 /**
  * Card payments for activity and workshop bookings.
@@ -289,11 +290,9 @@ export async function announceBooking(
   booking: BookingRow,
 ): Promise<void> {
   const logger = container.resolve("logger")
-  // Comma-separated: everyone at the farm who takes bookings.
-  const adminEmails = (process.env.BOOKING_ADMIN_EMAIL || "info@orosmaxaira.com")
-    .split(",")
-    .map((address) => address.trim())
-    .filter(Boolean)
+  // Everyone at the farm who takes bookings: the list in «Ρυθμίσεις → Email
+  // ειδοποιήσεων», else BOOKING_ADMIN_EMAIL (src/lib/notification-recipients.ts).
+  const adminEmails = await bookingRecipients(container)
   const messages: EmailMessage[] = []
 
   try {
@@ -375,8 +374,8 @@ export async function announceBooking(
     logger.warn(`Booking email for ${booking.reference} not prepared: ${(e as Error)?.message ?? e}`)
   }
 
-  // One send per recipient — the farm's copy once for each BOOKING_ADMIN_EMAIL
-  // address — so a refused address never stops the others, customer included.
+  // One send per recipient — the farm's copy once for each booking
+  // recipient — so a refused address never stops the others, customer included.
   const outgoing = messages.flatMap((message) =>
     message.template.endsWith("-notification")
       ? adminEmails.map((to) => ({ ...message, to }))

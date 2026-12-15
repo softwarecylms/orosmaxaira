@@ -1,6 +1,7 @@
 import 'server-only'
 import type { HttpTypes } from '@medusajs/types'
-import { orderNotificationRecipients, sendMail } from './email'
+import { sendMail } from './email'
+import { teamRecipients } from './notification-lists'
 import { EMAIL_COPY, euro, renderOrderEmailHtml, variantLabel, type EmailCopy } from './order-email-html'
 
 /**
@@ -113,8 +114,9 @@ export async function sendOrderEmails(order: Order, locale: string): Promise<voi
   const opsText = TEXT.el
   try {
     await sendMail('order', {
-      // ORDER_NOTIFICATION_EMAILS, else the enquiry recipients (CONTACT_TO_EMAIL).
-      to: orderNotificationRecipients(),
+      // The orders list from the Medusa admin, else ORDER_NOTIFICATION_EMAILS,
+      // else the forms list (src/lib/notification-lists.ts).
+      to: await teamRecipients('orders'),
       replyTo: order.email ?? undefined,
       subject: opsText.opsSubject(ref),
       html: renderOrderEmailHtml(order, ops, 'shop'),

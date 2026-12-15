@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { addressList, teamRecipients } from './notification-lists'
 
 /**
  * The site's one SMTP transport.
@@ -17,22 +18,8 @@ export type Mailer = {
   transporter: nodemailer.Transporter
   /** Envelope sender — CONTACT_FROM_EMAIL, else the SMTP user. */
   from: string
-  /** Where enquiry-form notifications go — CONTACT_TO_EMAIL, else the SMTP user. */
+  /** The server's enquiry-form list — CONTACT_TO_EMAIL, else the SMTP user. */
   to: string[]
-}
-
-/** A comma-separated list of addresses from the environment, or [] when unset. */
-export function addressList(value: string | undefined): string[] {
-  return (value ?? '').split(',').map((a) => a.trim()).filter(Boolean)
-}
-
-/**
- * Who hears about a new shop order — ORDER_NOTIFICATION_EMAILS, which can name
- * more people than the enquiry forms reach; the form recipients otherwise.
- */
-export function orderNotificationRecipients(): string[] | undefined {
-  const list = addressList(process.env.ORDER_NOTIFICATION_EMAILS)
-  return list.length ? list : undefined
 }
 
 /** The configured transport, or null when SMTP is not set up in this env. */
@@ -63,8 +50,9 @@ export function getMailer(): Mailer | null {
  * thrown); throws only when a configured server actually rejects it, so the
  * enquiry routes can still answer 502 on a real failure.
  *
- * Omit `to` to reach the shop itself (CONTACT_TO_EMAIL) — that is the default
- * for every notification the site sends to its owner.
+ * Omit `to` to reach the shop itself — the forms list from the Medusa admin
+ * («Email ειδοποιήσεων»), else CONTACT_TO_EMAIL (src/lib/notification-lists.ts).
+ * That is the default for every notification the site sends to its owner.
  */
 export async function sendMail(
   scope: string,
@@ -81,7 +69,7 @@ export async function sendMail(
   await mailer.transporter.sendMail({
     from: mailer.from,
     ...message,
-    to: message.to ?? mailer.to,
+    to: message.to ?? (await teamRecipients('forms')),
   })
   return true
 }

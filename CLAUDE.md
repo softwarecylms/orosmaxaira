@@ -71,6 +71,11 @@ storefront for both — it renders CMS pages *and* talks to Medusa's Store API.
   read through Query — they are versioned, so summing `order_item` rows in SQL double-counts. VAT is derived
   from the invoice rate; settings live in `store.metadata.analytics`.
   «Κρατήσεις» there reports activity/workshop bookings (bookings module, not orders): `src/lib/analytics/bookings.ts`.
+- **Notification emails** (who at the farm gets orders / bookings / forms): Medusa admin → Settings →
+  «Email ειδοποιήσεων» (`store.metadata.notifications`, `src/lib/notification-recipients.ts` in the backend).
+  A list set there replaces the server env (`ORDER_NOTIFICATION_EMAILS`, `CONTACT_TO_EMAIL`, `BOOKING_ADMIN_EMAIL`);
+  empty = env applies. The storefront reads it via `src/lib/notification-lists.ts` with `MEDUSA_SECRET_API_KEY`
+  and falls back to env on any failure; `src/instrumentation.ts` reports its env lists on start-up.
 - Payment in dev uses Medusa's **system default provider** (`pp_system_default`) — no real charge.
   Add Stripe (or another provider) before going live.
 
