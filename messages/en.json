@@ -21,7 +21,10 @@
     "freeShippingRestShort": "shipping in Cyprus <b>over €70</b>",
     "couponBold": "10% OFF",
     "couponRest": "on orders over €150 with code <b>BEE10</b>",
-    "couponRestShort": "over €150 with code <b>BEE10</b>"
+    "couponRestShort": "over €150 with code <b>BEE10</b>",
+    "holidayBold": "Bee pollen & royal jelly:",
+    "holidayRest": "orders placed after <b>20 December</b> will be delivered after the holidays",
+    "holidayRestShort": "orders after <b>20 Dec</b> arrive after the holidays"
   },
   "nav": {
     "mainNav": "Main navigation",

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
-import { Phone, User, Heart } from 'lucide-react'
+import { CalendarClock, Phone, User, Heart } from 'lucide-react'
 import { CartBadge } from '@/components/commerce/cart-badge'
 import type { Locale } from '@/i18n/routing'
 import { HeaderSearch } from './header-search'
@@ -15,6 +15,7 @@ import { LanguageSwitcher } from './language-switcher'
 import { loadSiteContent } from '@/lib/content/load'
 import { listShopProducts } from '@/lib/medusa/shop'
 import { partnerMenu } from '@/components/shop/shop-content'
+import { holidayNoticeActive } from '@/components/shop/holiday-notice'
 
 type SiteHeaderProps = {
   locale: Locale
@@ -63,6 +64,20 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
 
   return (
     <>
+      {/* Seasonal delivery notice (holiday-notice.ts) — its own strip, always
+          visible, above the rotating offers; gone by itself after the date. */}
+      {holidayNoticeActive() ? (
+        <HeaderReveal className="bg-accent-soft text-foreground">
+          <p className="flex min-h-[40px] items-center justify-center gap-2 px-4 py-2 text-center text-[13px] leading-[19px] md:text-[14px]">
+            <CalendarClock className="size-4 shrink-0 text-gold-strong" aria-hidden="true" />
+            <span>
+              <span className="font-display text-[15px] font-bold">{t('holidayBold')} </span>
+              <span className="md:hidden">{t.rich('holidayRestShort', { b: emphasis })}</span>
+              <span className="hidden md:inline">{t.rich('holidayRest', { b: emphasis })}</span>
+            </span>
+          </p>
+        </HeaderReveal>
+      ) : null}
       {/* Announcement bar — scrolls away with the page; it is intentionally
           NOT part of the sticky header below. The offers rotate client-side;
           the strings are resolved here so the first one — the discount — is

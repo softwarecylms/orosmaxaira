@@ -9,6 +9,7 @@ import { AlertCircle, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
 import { EASE, DURATION } from '@/lib/motion'
 import type { ShopProduct, ShopProductDetail, ShopVariationSize } from '../shop-content'
 import { isRefrigerated, displaySizeLabel } from '../shop-content'
+import { hasHolidayNotice } from '../holiday-notice'
 import { getProductUi } from './product-ui'
 import { useCart, parsePrice } from '@/components/commerce/cart-store'
 import { displayPrice, cn } from '@/lib/utils'
@@ -164,6 +165,19 @@ export function ProductPurchase({
       {detail.description ? (
         <RevealItem>
           <DescriptionBody text={detail.description} />
+        </RevealItem>
+      ) : null}
+
+      {/* Pollen / royal jelly over Christmas: when orders will arrive */}
+      {hasHolidayNotice(handle) ? (
+        <RevealItem>
+          <p
+            data-testid="holiday-notice"
+            className="rounded-[4px] bg-accent-soft px-3 py-2.5 text-[14px] font-semibold leading-[20px] text-foreground"
+          >
+            <span aria-hidden="true">🎄 </span>
+            {ui.holidayNotice}
+          </p>
         </RevealItem>
       ) : null}
 

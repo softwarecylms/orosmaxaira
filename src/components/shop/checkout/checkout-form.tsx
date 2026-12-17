@@ -27,6 +27,7 @@ import {
 } from './stripe-elements'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { REFRIGERATED_HANDLES, isRefrigerated } from '@/components/shop/shop-content'
+import { hasHolidayNotice } from '@/components/shop/holiday-notice'
 import { localizedProductTitle, localizedContainer } from '@/components/shop/product-i18n'
 import { getCheckoutUi } from './checkout-ui'
 import { cn } from '@/lib/utils'
@@ -318,6 +319,8 @@ function CheckoutFormInner() {
       title: localizedProductTitle(i.handle, i.title, locale),
     })),
   )
+  // Pollen / royal jelly over Christmas: say when they will arrive.
+  const holidayDelay = items.some((i) => hasHolidayNotice(i.handle))
   const inGreece = c.country === 'Ελλάδα'
   // Refrigerated orders force home delivery; everything else uses ACS pickup.
   const delivery: Delivery = hasRefrigerated ? 'home' : 'acs'
@@ -878,6 +881,15 @@ function CheckoutFormInner() {
           {hasRefrigerated ? (
             <p className="rounded-[4px] bg-accent-soft px-3 py-2.5 text-[13px] font-semibold leading-[18px] text-foreground">
               ❄️ {refrigeratedNotice}
+            </p>
+          ) : null}
+
+          {holidayDelay ? (
+            <p
+              data-testid="checkout-holiday-notice"
+              className="rounded-[4px] bg-accent-soft px-3 py-2.5 text-[13px] font-semibold leading-[18px] text-foreground"
+            >
+              🎄 {t.holidayNotice}
             </p>
           ) : null}
 

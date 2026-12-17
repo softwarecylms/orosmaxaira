@@ -122,6 +122,8 @@ export type CheckoutUi = {
   /** @param min the minimum order value, already formatted (e.g. "€150,00"). */
   couponMinimum: (min: string) => string
   refrigeratedNotice: (items: RefItem[]) => string
+  /** Pollen / royal jelly over Christmas — see holiday-notice.ts. */
+  holidayNotice: string
   refrigeratedBlockedError: (opts: BlockedOpts) => string
   refrigeratedBlockedNotice: (opts: BlockedOpts) => string
   // billing form
@@ -251,6 +253,8 @@ const EL: CheckoutUi = {
       ? `${subject} είναι προϊόν ψυγείου και παραδίδεται μόνο κατ’ οίκον (εξαιρούνται Πάφος, Αμμόχωστος & Ελλάδα).`
       : `${subject} είναι προϊόντα ψυγείου και παραδίδονται μόνο κατ’ οίκον (εξαιρούνται Πάφος, Αμμόχωστος & Ελλάδα).`
   },
+  holidayNotice:
+    'Γύρη & βασιλικός πολτός: οι παραγγελίες που θα γίνουν μετά τις 20 Δεκεμβρίου θα παραδοθούν μετά τις γιορτές.',
   refrigeratedBlockedError: ({ inGreece, city }) =>
     `Τα προϊόντα ψυγείου δεν αποστέλλονται ${
       inGreece ? 'στην Ελλάδα' : `στην περιοχή ${city}`
@@ -377,6 +381,8 @@ const EN: CheckoutUi = {
       ? `${subject} is a refrigerated product and is delivered to home addresses only (excluding Paphos, Famagusta & Greece).`
       : `${subject} are refrigerated products and are delivered to home addresses only (excluding Paphos, Famagusta & Greece).`
   },
+  holidayNotice:
+    'Bee pollen & royal jelly: orders placed after 20 December will be delivered after the holidays.',
   refrigeratedBlockedError: ({ inGreece, city }) =>
     `Refrigerated products cannot be shipped to ${
       inGreece ? 'Greece' : `the ${CITY_EN[city] ?? city} area`
