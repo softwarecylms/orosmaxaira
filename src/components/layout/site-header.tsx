@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@/i18n/navigation'
 import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
-import { CalendarClock, Phone, User, Heart } from 'lucide-react'
+import { Phone, User, Heart } from 'lucide-react'
 import { CartBadge } from '@/components/commerce/cart-badge'
 import type { Locale } from '@/i18n/routing'
 import { HeaderSearch } from './header-search'
@@ -15,7 +15,7 @@ import { LanguageSwitcher } from './language-switcher'
 import { loadSiteContent } from '@/lib/content/load'
 import { listShopProducts } from '@/lib/medusa/shop'
 import { partnerMenu } from '@/components/shop/shop-content'
-import { holidayNoticeActive } from '@/components/shop/holiday-notice'
+import { activeNotices, type SeasonalNoticeId } from '@/components/shop/holiday-notice'
 
 type SiteHeaderProps = {
   locale: Locale
@@ -30,10 +30,17 @@ type SiteHeaderProps = {
 /** `<b>` inside an announcement string — the threshold or the discount code. */
 const emphasis = (chunks: ReactNode) => <strong className="font-bold">{chunks}</strong>
 
+/** The strip's wording per seasonal notice (`header.*` in messages/*.json). */
+const NOTICE_KEYS = {
+  pollen: { bold: 'noticePollenBold', rest: 'noticePollenRest', short: 'noticePollenRestShort', icon: 'calendar' },
+  packages: { bold: 'noticePackagesBold', rest: 'noticePackagesRest', short: 'noticePackagesRestShort', icon: 'gift' },
+} as const satisfies Record<SeasonalNoticeId, { bold: string; rest: string; short: string; icon: string }>
+
 export async function SiteHeader({ locale }: SiteHeaderProps) {
   const t = await getTranslations('header')
   const tNav = await getTranslations('nav')
   const { NAV, ADOPT_LINK, CONTACT, MEGA_MENU, SEARCH_PLACEHOLDERS } = await loadSiteContent(locale)
+  const notices = activeNotices()
 
   // The partner brands' products get their own part of the products menu, built
   // from what the shop lists (their brands and categories), never mixed into
@@ -64,18 +71,20 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
 
   return (
     <>
-      {/* Seasonal delivery notice (holiday-notice.ts) — its own strip, always
-          visible, above the rotating offers; gone by itself after the date. */}
-      {holidayNoticeActive() ? (
+      {/* Seasonal delivery notices (holiday-notice.ts) — their own strip above
+          the offers, taking turns like them (one notice = no rotation); each
+          disappears after its date. */}
+      {notices.length ? (
         <HeaderReveal className="bg-accent-soft text-foreground">
-          <p className="flex min-h-[40px] items-center justify-center gap-2 px-4 py-2 text-center text-[13px] leading-[19px] md:text-[14px]">
-            <CalendarClock className="size-4 shrink-0 text-gold-strong" aria-hidden="true" />
-            <span>
-              <span className="font-display text-[15px] font-bold">{t('holidayBold')} </span>
-              <span className="md:hidden">{t.rich('holidayRestShort', { b: emphasis })}</span>
-              <span className="hidden md:inline">{t.rich('holidayRest', { b: emphasis })}</span>
-            </span>
-          </p>
+          <AnnouncementRotator
+            testId="seasonal-notices"
+            messages={notices.map((id) => ({
+              bold: t(NOTICE_KEYS[id].bold),
+              rest: t.rich(NOTICE_KEYS[id].rest, { b: emphasis }),
+              restShort: t.rich(NOTICE_KEYS[id].short, { b: emphasis }),
+              icon: NOTICE_KEYS[id].icon,
+            }))}
+          />
         </HeaderReveal>
       ) : null}
       {/* Announcement bar — scrolls away with the page; it is intentionally
@@ -87,6 +96,7 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
           it belongs to rather than us slicing sentences up by position. */}
       <HeaderReveal className="bg-accent text-white">
         <AnnouncementRotator
+          testId="announcement-bar"
           messages={[
             {
               bold: t('couponBold'),

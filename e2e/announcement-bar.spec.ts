@@ -30,7 +30,7 @@ for (const c of CASES) {
   test.describe(`announcement bar — ${c.locale}`, () => {
     test('starts on the coupon, then rotates to free shipping', async ({ page }) => {
       await page.goto(c.path)
-      const bar = page.locator('[aria-live="polite"]').first()
+      const bar = page.getByTestId('announcement-bar')
 
       await expect(bar).toContainText(c.first)
       await expect(bar).not.toContainText(c.second)
@@ -41,7 +41,7 @@ for (const c of CASES) {
 
     test('pauses while the pointer is over it', async ({ page }) => {
       await page.goto(c.path)
-      const bar = page.locator('[aria-live="polite"]').first()
+      const bar = page.getByTestId('announcement-bar')
       await expect(bar).toContainText(c.first)
 
       await bar.hover()

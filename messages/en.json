@@ -22,9 +22,12 @@
     "couponBold": "10% OFF",
     "couponRest": "on orders over €150 with code <b>BEE10</b>",
     "couponRestShort": "over €150 with code <b>BEE10</b>",
-    "holidayBold": "Bee pollen & royal jelly:",
-    "holidayRest": "orders placed after <b>20 December</b> will be delivered after the holidays",
-    "holidayRestShort": "orders after <b>20 Dec</b> arrive after the holidays"
+    "noticePollenBold": "Bee pollen & royal jelly:",
+    "noticePollenRest": "orders placed after <b>20 December</b> will be delivered after the holidays",
+    "noticePollenRestShort": "orders after <b>20 Dec</b> arrive after the holidays",
+    "noticePackagesBold": "Gift packages:",
+    "noticePackagesRest": "orders placed by <b>27 December</b> will be delivered in the week before New Year",
+    "noticePackagesRestShort": "orders by <b>27 Dec</b> arrive in the week before New Year"
   },
   "nav": {
     "mainNav": "Main navigation",

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Tag, Truck } from 'lucide-react'
+import { CalendarClock, Gift, Tag, Truck } from 'lucide-react'
 import { DURATION, EASE } from '@/lib/motion'
 
 /**
@@ -38,6 +38,21 @@ const ICONS = {
     ease: EASE.bounce,
     duration: DURATION.ui,
   },
+  /** Seasonal delivery notices: the calendar drops into place, the gift pops. */
+  calendar: {
+    Glyph: CalendarClock,
+    from: { y: -10, opacity: 0 },
+    to: { y: 0, opacity: 1 },
+    ease: EASE.emphasis,
+    duration: DURATION.base,
+  },
+  gift: {
+    Glyph: Gift,
+    from: { rotate: -35, scale: 0.6, opacity: 0 },
+    to: { rotate: 0, scale: 1, opacity: 1 },
+    ease: EASE.bounce,
+    duration: DURATION.ui,
+  },
 } as const
 
 export type Announcement = {
@@ -53,7 +68,13 @@ export type Announcement = {
 /** How long each message stays up. */
 const HOLD_MS = 4000
 
-export function AnnouncementRotator({ messages }: { messages: Announcement[] }) {
+export function AnnouncementRotator({
+  messages,
+  testId,
+}: {
+  messages: Announcement[]
+  testId?: string
+}) {
   const reduced = useReducedMotion()
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -70,6 +91,7 @@ export function AnnouncementRotator({ messages }: { messages: Announcement[] }) 
 
   return (
     <div
+      data-testid={testId}
       className="relative flex min-h-[46px] items-center justify-center px-4 py-2 md:h-[46px] md:min-h-0 md:py-0"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}

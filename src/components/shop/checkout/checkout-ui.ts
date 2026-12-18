@@ -10,6 +10,8 @@
  * Read the active locale with `useLocale()` (client) / `getLocale()` (server).
  */
 
+import type { SeasonalNoticeId } from '../holiday-notice'
+
 /** Nominative article per refrigerated product, for the Greek notice grammar. */
 const REFRIGERATED_ARTICLE: Record<string, string> = {
   'vasilikos-poltos-oros-machaira': 'Ο',
@@ -122,8 +124,8 @@ export type CheckoutUi = {
   /** @param min the minimum order value, already formatted (e.g. "€150,00"). */
   couponMinimum: (min: string) => string
   refrigeratedNotice: (items: RefItem[]) => string
-  /** Pollen / royal jelly over Christmas — see holiday-notice.ts. */
-  holidayNotice: string
+  /** Seasonal delivery notices, by notice — see holiday-notice.ts. */
+  seasonalNotices: Record<SeasonalNoticeId, string>
   refrigeratedBlockedError: (opts: BlockedOpts) => string
   refrigeratedBlockedNotice: (opts: BlockedOpts) => string
   // billing form
@@ -253,8 +255,12 @@ const EL: CheckoutUi = {
       ? `${subject} είναι προϊόν ψυγείου και παραδίδεται μόνο κατ’ οίκον (εξαιρούνται Πάφος, Αμμόχωστος & Ελλάδα).`
       : `${subject} είναι προϊόντα ψυγείου και παραδίδονται μόνο κατ’ οίκον (εξαιρούνται Πάφος, Αμμόχωστος & Ελλάδα).`
   },
-  holidayNotice:
-    'Γύρη & βασιλικός πολτός: οι παραγγελίες που θα γίνουν μετά τις 20 Δεκεμβρίου θα παραδοθούν μετά τις γιορτές.',
+  seasonalNotices: {
+    pollen:
+      '🎄 Γύρη & βασιλικός πολτός: οι παραγγελίες που θα γίνουν μετά τις 20 Δεκεμβρίου θα παραδοθούν μετά τις γιορτές.',
+    packages:
+      '🎁 Πακέτα δώρων: οι παραγγελίες που θα γίνουν έως τις 27 Δεκεμβρίου θα παραδοθούν την εβδομάδα πριν την Πρωτοχρονιά.',
+  },
   refrigeratedBlockedError: ({ inGreece, city }) =>
     `Τα προϊόντα ψυγείου δεν αποστέλλονται ${
       inGreece ? 'στην Ελλάδα' : `στην περιοχή ${city}`
@@ -381,8 +387,12 @@ const EN: CheckoutUi = {
       ? `${subject} is a refrigerated product and is delivered to home addresses only (excluding Paphos, Famagusta & Greece).`
       : `${subject} are refrigerated products and are delivered to home addresses only (excluding Paphos, Famagusta & Greece).`
   },
-  holidayNotice:
-    'Bee pollen & royal jelly: orders placed after 20 December will be delivered after the holidays.',
+  seasonalNotices: {
+    pollen:
+      '🎄 Bee pollen & royal jelly: orders placed after 20 December will be delivered after the holidays.',
+    packages:
+      '🎁 Gift packages: orders placed by 27 December will be delivered in the week before New Year.',
+  },
   refrigeratedBlockedError: ({ inGreece, city }) =>
     `Refrigerated products cannot be shipped to ${
       inGreece ? 'Greece' : `the ${CITY_EN[city] ?? city} area`

@@ -27,7 +27,7 @@ import {
 } from './stripe-elements'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { REFRIGERATED_HANDLES, isRefrigerated } from '@/components/shop/shop-content'
-import { hasHolidayNotice } from '@/components/shop/holiday-notice'
+import type { SeasonalNoticeId } from '@/components/shop/holiday-notice'
 import { localizedProductTitle, localizedContainer } from '@/components/shop/product-i18n'
 import { getCheckoutUi } from './checkout-ui'
 import { cn } from '@/lib/utils'
@@ -229,7 +229,13 @@ const EMPTY: Contact = {
  * `useElements()` must run unconditionally, and the inner form's derived totals
  * sit below where those returns used to be.
  */
-export function CheckoutForm() {
+export function CheckoutForm({
+  noticeHandles = {},
+}: {
+  /** Per seasonal delivery notice showing now, the products it covers
+   *  (holiday-notice.ts) — worked out on the server, where categories are known. */
+  noticeHandles?: Partial<Record<SeasonalNoticeId, string[]>>
+}) {
   const locale = useLocale()
   const t = getCheckoutUi(locale)
   const { items, ready } = useCart()
@@ -252,12 +258,16 @@ export function CheckoutForm() {
 
   return (
     <StripeCheckoutProvider>
-      <CheckoutFormInner />
+      <CheckoutFormInner noticeHandles={noticeHandles} />
     </StripeCheckoutProvider>
   )
 }
 
-function CheckoutFormInner() {
+function CheckoutFormInner({
+  noticeHandles,
+}: {
+  noticeHandles: Partial<Record<SeasonalNoticeId, string[]>>
+}) {
   const router = useRouter()
   const locale = useLocale()
   const t = getCheckoutUi(locale)
@@ -319,8 +329,10 @@ function CheckoutFormInner() {
       title: localizedProductTitle(i.handle, i.title, locale),
     })),
   )
-  // Pollen / royal jelly over Christmas: say when they will arrive.
-  const holidayDelay = items.some((i) => hasHolidayNotice(i.handle))
+  // Seasonal delivery notices for what is in the cart (e.g. pollen over Christmas).
+  const seasonalNotices = (Object.keys(noticeHandles) as SeasonalNoticeId[]).filter((id) =>
+    items.some((i) => noticeHandles[id]?.includes(i.handle)),
+  )
   const inGreece = c.country === 'Ελλάδα'
   // Refrigerated orders force home delivery; everything else uses ACS pickup.
   const delivery: Delivery = hasRefrigerated ? 'home' : 'acs'
@@ -884,14 +896,15 @@ function CheckoutFormInner() {
             </p>
           ) : null}
 
-          {holidayDelay ? (
+          {seasonalNotices.map((id) => (
             <p
+              key={id}
               data-testid="checkout-holiday-notice"
               className="rounded-[4px] bg-accent-soft px-3 py-2.5 text-[13px] font-semibold leading-[18px] text-foreground"
             >
-              🎄 {t.holidayNotice}
+              {t.seasonalNotices[id]}
             </p>
-          ) : null}
+          ))}
 
           {/* Greece → courier · Cyprus refrigerated → home only · otherwise ACS only */}
           {inGreece ? (

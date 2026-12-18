@@ -15,8 +15,12 @@ const PRODUCT_UI_EL = {
     label: 'Προϊόν ψυγείου',
     note: '— παράδοση μόνο κατ’ οίκον (εξαιρούνται Πάφος, Αμμόχωστος & Ελλάδα).',
   },
-  /** Pollen / royal jelly over Christmas — see holiday-notice.ts. */
-  holidayNotice: 'Οι παραγγελίες που θα γίνουν μετά τις 20 Δεκεμβρίου θα παραδοθούν μετά τις γιορτές.',
+  /** Seasonal delivery notices, by notice — see holiday-notice.ts. */
+  seasonalNotices: {
+    pollen: '🎄 Οι παραγγελίες που θα γίνουν μετά τις 20 Δεκεμβρίου θα παραδοθούν μετά τις γιορτές.',
+    packages:
+      '🎁 Οι παραγγελίες που θα γίνουν έως τις 27 Δεκεμβρίου θα παραδοθούν την εβδομάδα πριν την Πρωτοχρονιά.',
+  },
   qty: { decrease: 'Μείωση ποσότητας', increase: 'Αύξηση ποσότητας', label: 'Ποσότητα' },
   added: 'Προστέθηκε',
   addToCart: 'Προσθήκη στο καλάθι',
@@ -61,7 +65,10 @@ const PRODUCT_UI_EN: ProductUi = {
     label: 'Refrigerated product',
     note: '— home delivery only (excludes Paphos, Famagusta & Greece).',
   },
-  holidayNotice: 'Orders placed after 20 December will be delivered after the holidays.',
+  seasonalNotices: {
+    pollen: '🎄 Orders placed after 20 December will be delivered after the holidays.',
+    packages: '🎁 Orders placed by 27 December will be delivered in the week before New Year.',
+  },
   qty: { decrease: 'Decrease quantity', increase: 'Increase quantity', label: 'Quantity' },
   added: 'Added',
   addToCart: 'Add to cart',
